@@ -1,0 +1,356 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il mio Registro</title>
+<style>
+:root {
+  --blue: #2864dc;
+  --light: #72c9f4;
+  --background: #f3f7ff;
+  --text: #243653;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 22px;
+  font-family: "Trebuchet MS", Arial, sans-serif;
+  color: var(--text);
+  background: var(--background);
+}
+header {
+  max-width: 900px;
+  margin: 10px auto 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+h1 { margin: 0; font-size: 27px; font-weight: 500; }
+.subtitle { color: #8292aa; margin-top: 5px; }
+button {
+  border: 0;
+  border-radius: 12px;
+  padding: 11px 16px;
+  background: var(--blue);
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+}
+button.secondary { background: #e5efff; color: var(--blue); }
+button.delete { background: #fff0f0; color: #d34b58; }
+main { max-width: 900px; margin: auto; }
+.panel {
+  background: white;
+  border-radius: 22px;
+  padding: 22px;
+  box-shadow: 0 5px 22px #244b8010;
+}
+.overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.overview h2 { font-size: 18px; font-weight: 500; margin: 0 0 8px; }
+.overview p { color: #8795aa; margin: 0; }
+.ring {
+  width: 145px;
+  height: 145px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--blue) var(--progress), var(--light) 0);
+  position: relative;
+  flex-shrink: 0;
+}
+.ring::before {
+  content: "";
+  position: absolute;
+  width: 112px;
+  height: 112px;
+  background: white;
+  border-radius: 50%;
+}
+.ring strong {
+  position: relative;
+  font-size: 35px;
+  font-weight: 500;
+}
+.section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 28px 0 14px;
+}
+.section-title h2 { font-size: 20px; font-weight: 500; margin: 0; }
+.subjects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+.subject {
+  background: white;
+  border-radius: 18px;
+  padding: 17px;
+  box-shadow: 0 4px 18px #244b800c;
+  border-top: 4px solid var(--subject-color, #72c9f4);
+}
+.subject-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.subject h3 { margin: 0; font-size: 17px; font-weight: 500; }
+.average { font-size: 25px; color: var(--blue); margin: 14px 0; }
+.grade-list { color: #74839a; font-size: 13px; line-height: 1.8; }
+.grade { display: flex; justify-content: space-between; gap: 8px; }
+.grade b { color: var(--text); }
+.actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 14px; }
+.actions button { padding: 8px 10px; font-size: 12px; }
+.empty { color: #8795aa; text-align: center; padding: 25px; }
+dialog {
+  border: 0;
+  border-radius: 20px;
+  padding: 23px;
+  width: min(92%, 380px);
+  box-shadow: 0 10px 50px #10294a40;
+}
+dialog::backdrop { background: #14243b66; }
+dialog h2 { margin-top: 0; font-weight: 500; }
+label { display: block; font-size: 13px; color: #65758d; margin: 13px 0 5px; }
+input, select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #dce5f2;
+  border-radius: 10px;
+  font-size: 16px;
+  color: var(--text);
+  background: white;
+}
+.dialog-actions { display: flex; gap: 8px; margin-top: 18px; }
+.dialog-actions button { flex: 1; }
+footer { text-align: center; color: #9aa8bb; font-size: 12px; margin: 30px 0 10px; }
+@media(max-width: 480px) {
+  body { padding: 15px; }
+  header { align-items: flex-start; }
+  h1 { font-size: 23px; }
+  .ring { width: 125px; height: 125px; }
+  .ring::before { width: 96px; height: 96px; }
+  .ring strong { font-size: 31px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Il mio Registro</h1>
+    <div class="subtitle">Il tuo percorso, voto dopo voto.</div>
+  </div>
+  <button onclick="openSubject()">+ Materia</button>
+</header>
+
+<main>
+  <section class="panel overview">
+    <div>
+      <h2>Media generale</h2>
+      <p>La media di tutte le materie</p>
+    </div>
+    <div class="ring" id="ring" style="--progress:0%">
+      <strong id="overall">—</strong>
+    </div>
+  </section>
+
+  <div class="section-title">
+    <h2>Le mie materie</h2>
+  </div>
+  <section class="subjects" id="subjects"></section>
+</main>
+
+<footer>I tuoi voti restano salvati su questo dispositivo.</footer>
+
+<dialog id="subjectDialog">
+  <form method="dialog" id="subjectForm">
+    <h2>Nuova materia</h2>
+    <label for="subjectName">Nome della materia</label>
+    <input id="subjectName" required maxlength="35" placeholder="Es. Matematica">
+    <div class="dialog-actions">
+      <button type="button" class="secondary" onclick="closeDialogs()">Annulla</button>
+      <button type="submit">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="gradeDialog">
+  <form method="dialog" id="gradeForm">
+    <h2>Aggiungi un voto</h2>
+    <label for="gradeValue">Voto (da 1 a 10)</label>
+    <input id="gradeValue" type="number" min="1" max="10" step="0.25" required placeholder="Es. 8">
+    <label for="gradeType">Tipologia</label>
+    <select id="gradeType">
+      <option>Orale</option>
+      <option>Scritto</option>
+      <option>Pratico</option>
+    </select>
+    <label for="gradeDate">Data</label>
+    <input id="gradeDate" type="date" required>
+    <div class="dialog-actions">
+      <button type="button" class="secondary" onclick="closeDialogs()">Annulla</button>
+      <button type="submit">Salva voto</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const colors = ["#72c9f4", "#8c9ff0", "#72cdb7", "#f2b77b", "#c49be8", "#ed91ad"];
+let subjects = JSON.parse(localStorage.getItem("myRegisterSubjects") || "[]");
+let selectedSubject = null;
+
+function save() {
+  localStorage.setItem("myRegisterSubjects", JSON.stringify(subjects));
+  render();
+}
+
+function average(grades) {
+  if (!grades.length) return null;
+  return grades.reduce((sum, grade) => sum + Number(grade.value), 0) / grades.length;
+}
+
+function format(value) {
+  return value === null ? "—" : value.toFixed(2).replace(".", ",");
+}
+
+function overallAverage() {
+  const averages = subjects.map(s => average(s.grades)).filter(v => v !== null);
+  if (!averages.length) return null;
+  return averages.reduce((a, b) => a + b, 0) / averages.length;
+}
+
+function render() {
+  const avg = overallAverage();
+  document.getElementById("overall").textContent = format(avg);
+  document.getElementById("ring").style.setProperty(
+    "--progress", (avg === null ? 0 : Math.min(avg * 10, 100)) + "%"
+  );
+
+  const container = document.getElementById("subjects");
+  container.innerHTML = "";
+
+  if (!subjects.length) {
+    container.innerHTML = '<div class="panel empty">Non hai ancora aggiunto materie.<br>Premi “+ Materia” per iniziare!</div>';
+    return;
+  }
+
+  subjects.forEach((subject, index) => {
+    const avg = average(subject.grades);
+    const card = document.createElement("article");
+    card.className = "subject";
+    card.style.setProperty("--subject-color", colors[index % colors.length]);
+
+    const title = document.createElement("h3");
+    title.textContent = subject.name;
+
+    const heading = document.createElement("div");
+    heading.className = "subject-head";
+    heading.appendChild(title);
+
+    const averageText = document.createElement("div");
+    averageText.className = "average";
+    averageText.textContent = format(avg);
+
+    const list = document.createElement("div");
+    list.className = "grade-list";
+
+    if (!subject.grades.length) {
+      list.textContent = "Nessun voto inserito";
+    } else {
+      subject.grades.forEach((grade, gradeIndex) => {
+        const line = document.createElement("div");
+        line.className = "grade";
+        const detail = document.createElement("span");
+        detail.textContent = grade.type + " · " + grade.date;
+        const value = document.createElement("b");
+        value.textContent = String(grade.value).replace(".", ",");
+        line.append(detail, value);
+        line.title = "Tocca per eliminare questo voto";
+        line.style.cursor = "pointer";
+        line.onclick = () => deleteGrade(index, gradeIndex);
+        list.appendChild(line);
+      });
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const add = document.createElement("button");
+    add.textContent = "+ Voto";
+    add.onclick = () => openGrade(index);
+
+    const remove = document.createElement("button");
+    remove.textContent = "Elimina materia";
+    remove.className = "delete";
+    remove.onclick = () => deleteSubject(index);
+
+    actions.append(add, remove);
+    card.append(heading, averageText, list, actions);
+    container.appendChild(card);
+  });
+}
+
+function openSubject() {
+  document.getElementById("subjectName").value = "";
+  document.getElementById("subjectDialog").showModal();
+  document.getElementById("subjectName").focus();
+}
+
+document.getElementById("subjectForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const name = document.getElementById("subjectName").value.trim();
+  if (!name) return;
+  subjects.push({ name, grades: [] });
+  closeDialogs();
+  save();
+});
+
+function openGrade(index) {
+  selectedSubject = index;
+  document.getElementById("gradeValue").value = "";
+  document.getElementById("gradeDate").value = new Date().toISOString().slice(0, 10);
+  document.getElementById("gradeDialog").showModal();
+}
+
+document.getElementById("gradeForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const value = Number(document.getElementById("gradeValue").value);
+  if (value < 1 || value > 10 || !Number.isFinite(value)) return;
+  subjects[selectedSubject].grades.push({
+    value,
+    type: document.getElementById("gradeType").value,
+    date: document.getElementById("gradeDate").value
+  });
+  closeDialogs();
+  save();
+});
+
+function deleteGrade(subjectIndex, gradeIndex) {
+  if (!confirm("Vuoi eliminare questo voto?")) return;
+  subjects[subjectIndex].grades.splice(gradeIndex, 1);
+  save();
+}
+
+function deleteSubject(index) {
+  if (!confirm("Vuoi eliminare questa materia e tutti i suoi voti?")) return;
+  subjects.splice(index, 1);
+  save();
+}
+
+function closeDialogs() {
+  document.querySelectorAll("dialog").forEach(dialog => dialog.close());
+}
+
+render();
+</script>
+</body>
+</html>
